@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeIQ — AI Resume Screener</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Tokens ───────────────────────────────────────────── */
+    :root {
+      --ink:      #0f0e17;
+      --paper:    #fffcf5;
+      --accent:   #e05a2b;
+      --mid:      #6b6575;
+      --border:   #e8e2d9;
+      --success:  #1a6b3a;
+      --success-bg:#e8f5ee;
+      --card:     #ffffff;
+      --radius:   14px;
+      --shadow:   0 4px 24px rgba(15,14,23,.08);
+    }
+
+    /* ── Reset ────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      padding: 1.4rem 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--paper);
+    }
+    .logo-mark {
+      width: 36px; height: 36px;
+      background: var(--ink);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-mark svg { width: 20px; height: 20px; }
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.35rem;
+      letter-spacing: -.5px;
+    }
+    header span { color: var(--accent); }
+    .badge {
+      margin-left: auto;
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--mid);
+      background: var(--border);
+      padding: .25rem .65rem;
+      border-radius: 99px;
+    }
+
+    /* ── Warning banner (model not loaded) ───────────────── */
+    .warning-banner {
+      background: #fff3e0;
+      border-bottom: 1px solid #ffe0b2;
+      color: #bf360c;
+      padding: .85rem 2.5rem;
+      font-size: .85rem;
+      font-weight: 500;
+    }
+    .warning-banner code {
+      background: rgba(0,0,0,.07);
+      padding: .1rem .4rem;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    /* ── Main Layout ──────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 4rem 1.5rem 5rem;
+    }
+
+    /* ── Hero text ────────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .hero h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 2.9rem);
+      line-height: 1.15;
+      letter-spacing: -.5px;
+      margin-bottom: 1rem;
+    }
+    .hero h2 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .hero p {
+      color: var(--mid);
+      font-size: 1rem;
+      max-width: 440px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ── Upload card ──────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: #fdf4f0;
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0;
+      opacity: 0; cursor: pointer;
+      width: 100%; height: 100%;
+    }
+    .drop-icon {
+      width: 52px; height: 52px;
+      background: #f5f0eb;
+      border-radius: 12px;
+      display: inline-grid;
+      place-items: center;
+      margin-bottom: 1.1rem;
+    }
+    .drop-zone h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: .4rem;
+    }
+    .drop-zone p {
+      font-size: .85rem;
+      color: var(--mid);
+    }
+    .drop-zone .chip {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      background: var(--border);
+      color: var(--mid);
+      padding: .2rem .55rem;
+      border-radius: 99px;
+      margin: .2rem .15rem 0;
+    }
+
+    /* ── File preview strip ───────────────────────────────── */
+    #file-preview {
+      display: none;
+      margin-top: 1.2rem;
+      align-items: center;
+      gap: .75rem;
+      background: #f8f5f0;
+      border-radius: 8px;
+      padding: .8rem 1rem;
+    }
+    #file-preview.show { display: flex; }
+    .file-icon {
+      width: 36px; height: 36px;
+      background: var(--ink);
+      border-radius: 7px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .file-info { flex: 1; min-width: 0; }
+    .file-info strong {
+      display: block; font-size: .85rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-info span { font-size: .75rem; color: var(--mid); }
+    .btn-remove {
+      background: none; border: none; cursor: pointer;
+      color: var(--mid); font-size: 1.1rem;
+      line-height: 1; padding: .25rem;
+    }
+
+    /* ── Submit button ────────────────────────────────────── */
+    .btn-submit {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: .95rem 1.5rem;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .6rem;
+    }
+    .btn-submit:hover:not(:disabled) { background: #2a2835; }
+    .btn-submit:active:not(:disabled) { transform: scale(.99); }
+    .btn-submit:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Spinner ──────────────────────────────────────────── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result card ──────────────────────────────────────── */
+    #result {
+      margin-top: 2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: slideUp .4s ease both;
+      display: none;
+    }
+    #result.show { display: block; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      background: var(--success-bg);
+      border-bottom: 1px solid #c3e6cc;
+      padding: 1.2rem 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+    .result-header.error-header {
+      background: #fce8e6;
+      border-color: #f5c6c3;
+    }
+    .tick {
+      width: 32px; height: 32px;
+      background: var(--success);
+      border-radius: 50%;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .tick.error-tick { background: #c62828; }
+    .result-header h3 {
+      font-size: .8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--success);
+    }
+    .result-header.error-header h3 { color: #c62828; }
+    .result-header p { font-size: .82rem; color: var(--mid); margin-top: .15rem; }
+
+    .result-body { padding: 1.6rem; }
+
+    .category-pill {
+      display: inline-block;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.55rem;
+      color: var(--ink);
+      background: #f3ede6;
+      padding: .55rem 1.2rem;
+      border-radius: 8px;
+      margin-bottom: 1.2rem;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.2rem;
+    }
+    .meta-item {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: .5rem .9rem;
+      font-size: .82rem;
+    }
+    .meta-item strong { display: block; font-size: .72rem; color: var(--mid); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+
+    .preview-box { background: #fafaf8; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.1rem; }
+    .preview-box h4 { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mid); margin-bottom: .5rem; }
+    .preview-box p { font-size: .84rem; line-height: 1.75; color: #444; }
+
+    /* ── Footer ───────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: .78rem;
+      color: var(--mid);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo-mark">
+    <svg viewBox="0 0 20 20" fill="white" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="2" width="10" height="2" rx="1"/>
+      <rect x="3" y="6" width="14" height="2" rx="1"/>
+      <rect x="3" y="10" width="14" height="2" rx="1"/>
+      <rect x="3" y="14" width="8" height="2" rx="1"/>
+    </svg>
+  </div>
+  <h1>Resume<span>IQ</span></h1>
+  <div class="badge">AI-Powered</div>
+</header>
+
+<!-- Model not loaded warning -->
+{% if not model_loaded %}
+<div class="warning-banner">
+  ⚠️ Model files not found. Please run <code>python train_model.py</code> first, then restart the server.
+</div>
+{% endif %}
+
+<main>
+  <!-- Hero -->
+  <div class="hero">
+    <h2>Screen resumes<br>in <em>seconds</em></h2>
+    <p>Upload a resume as PDF or TXT and our ML model will instantly classify it into the right job category.</p>
+  </div>
+
+  <!-- Upload card -->
+  <div class="card">
+    <form id="upload-form">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="resume-input" name="resume" accept=".pdf,.txt" />
+        <div class="drop-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b6575" stroke-width="1.8" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <h3>Drop your resume here</h3>
+        <p>or click to browse your files</p>
+        <div style="margin-top:.75rem;">
+          <span class="chip">PDF</span>
+          <span class="chip">TXT</span>
+          <span class="chip">Max 5 MB</span>
+        </div>
+      </div>
+
+      <!-- File preview strip -->
+      <div id="file-preview">
+        <div class="file-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="file-info">
+          <strong id="file-name">—</strong>
+          <span id="file-size">—</span>
+        </div>
+        <button type="button" class="btn-remove" id="btn-remove" title="Remove file">✕</button>
+      </div>
+
+      <button type="submit" class="btn-submit" id="btn-submit" {% if not model_loaded %}disabled{% endif %}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        Classify Resume
+      </button>
+    </form>
+  </div>
+
+  <!-- Result section -->
+  <div id="result"></div>
+</main>
+
+<footer>ResumeIQ &mdash; Built with Python, Flask &amp; scikit-learn</footer>
+
+<script>
+  const form       = document.getElementById('upload-form');
+  const input      = document.getElementById('resume-input');
+  const dropZone   = document.getElementById('drop-zone');
+  const preview    = document.getElementById('file-preview');
+  const fileName   = document.getElementById('file-name');
+  const fileSize   = document.getElementById('file-size');
+  const btnRemove  = document.getElementById('btn-remove');
+  const btnSubmit  = document.getElementById('btn-submit');
+  const resultBox  = document.getElementById('result');
+
+  // ── Drag-and-drop styles ───────────────────────────────────
+  ['dragenter','dragover'].forEach(e =>
+    dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('dragover'); })
+  );
+  ['dragleave','drop'].forEach(e =>
+    dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.remove('dragover'); })
+  );
+  dropZone.addEventListener('drop', ev => {
+    const file = ev.dataTransfer.files[0];
+    if (file) setFile(file);
+  });
+
+  // ── File selection ─────────────────────────────────────────
+  input.addEventListener('change', () => {
+    if (input.files[0]) setFile(input.files[0]);
+  });
+
+  function setFile(file) {
+    fileName.textContent = file.name;
+    fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+    preview.classList.add('show');
+    resultBox.classList.remove('show');
+    resultBox.innerHTML = '';
+  }
+
+  btnRemove.addEventListener('click', () => {
+    input.value = '';
+    preview.classList.remove('show');
+    resultBox.classList.remove('show');
+    resultBox.innerHTML = '';
+  });
+
+  // ── Form submission ────────────────────────────────────────
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.files[0]) {
+      showError('Please select a file first.');
+      return;
+    }
+
+    // Loading state
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = '<div class="spinner"></div> Analysing…';
+    resultBox.classList.remove('show');
+    resultBox.innerHTML = '';
+
+    const data = new FormData();
+    data.append('resume', input.files[0]);
+
+    try {
+      const res  = await fetch('/predict', { method: 'POST', body: data });
+      const json = await res.json();
+
+      if (json.success) {
+        showResult(json);
+      } else {
+        showError(json.error || 'Something went wrong.');
+      }
+    } catch (err) {
+      showError('Network error — is the server running?');
+    } finally {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        Classify Resume`;
+    }
+  });
+
+  // ── Render result ──────────────────────────────────────────
+  function showResult(d) {
+    resultBox.innerHTML = `
+      <div class="result-header">
+        <div class="tick">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <h3>Classification Complete</h3>
+          <p>${d.filename} — ${d.word_count} words extracted</p>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="category-pill">${d.category}</div>
+        <div class="meta-row">
+          <div class="meta-item"><strong>Predicted Role</strong>${d.category}</div>
+          <div class="meta-item"><strong>Words Analysed</strong>${d.word_count.toLocaleString()}</div>
+          <div class="meta-item"><strong>File</strong>${d.filename}</div>
+        </div>
+        <div class="preview-box">
+          <h4>Extracted Text Preview</h4>
+          <p>${d.preview}</p>
+        </div>
+      </div>`;
+    resultBox.classList.add('show');
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showError(msg) {
+    resultBox.innerHTML = `
+      <div class="result-header error-header">
+        <div class="tick error-tick">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+        <div>
+          <h3>Error</h3>
+          <p>${msg}</p>
+        </div>
+      </div>`;
+    resultBox.classList.add('show');
+  }
+</script>
+</body>
+</html>
