@@ -3,7 +3,7 @@
 
 ---
 
-## 📁 Project Folder Structure
+##  Project Folder Structure
 
 ```
 resume_screener/           ← Root folder of your project
@@ -26,7 +26,7 @@ resume_screener/           ← Root folder of your project
 
 ---
 
-## ✅ Step-by-Step Setup
+## Step-by-Step Setup
 
 ### Step 1 — Install Python
 Make sure Python 3.8+ is installed.
@@ -86,7 +86,7 @@ Loading dataset...
 Cleaning resume text...
   ✓ Cleaning done
 ...
-✅ All files saved successfully:
+ All files saved successfully:
    model/clf.pkl
    model/tfidf.pkl
    model/category_mapping.pkl
@@ -117,7 +117,7 @@ You will see the ResumeIQ web interface!
 
 ---
 
-## 🔍 How It Works (Code Explanation)
+##  How It Works (Code Explanation)
 
 ### train_model.py
 1. Reads the CSV dataset
@@ -142,7 +142,7 @@ You will see the ResumeIQ web interface!
 
 ---
 
-## ❗ Common Errors & Fixes
+## Common Errors & Fixes
 
 ### "No module named flask"
 ```
@@ -173,7 +173,7 @@ Then open http://127.0.0.1:5001
 
 ---
 
-## 🌐 Deployment to the Internet
+## Deployment to the Internet
 
 ### Option A — Render.com (Free, Recommended for Beginners)
 1. Create a free account at https://render.com
@@ -204,7 +204,7 @@ if __name__ == "__main__":
 
 ---
 
-## 🧪 Testing with a Sample Resume
+## Testing with a Sample Resume
 Create a file called `test_resume.txt` with this content:
 ```
 I am a Python developer with 3 years of experience in Django, Flask, REST APIs,
@@ -215,7 +215,7 @@ Upload it in the app — it should predict "Python Developer".
 
 ---
 
-## 📦 Supported Job Categories
+## Supported Job Categories
 Advocate, Arts, Automation Testing, Blockchain, Business Analyst,
 Civil Engineer, Data science, Database, DevOps Engineer, Dotnet Developer,
 ETL Developer, Electrical Engineering, HR, Hadoop, Health and fitness,
